@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap-loader-script.yaml
+  - pvc.yaml
+# NOTE: patch-db-credentials Secret is intentionally NOT in Git.
+# Create it out-of-band (oc create secret) or use Sealed Secrets /
+# External Secrets Operator. See docs/argocd-notes.md.

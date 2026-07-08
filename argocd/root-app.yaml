@@ -1,0 +1,23 @@
+# Root "App of Apps" - apply this ONE file manually, once:
+#   oc apply -f argocd/root-app.yaml -n openshift-gitops
+# Everything else is then managed from Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: infra-root
+  namespace: openshift-gitops
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/<your-org>/infra-gitops.git
+    targetRevision: main
+    path: argocd
+    directory:
+      exclude: root-app.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openshift-gitops
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

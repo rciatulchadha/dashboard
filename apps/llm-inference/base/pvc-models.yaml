@@ -1,0 +1,10 @@
+# Cache for model weights so pod restarts don't re-download 5-16 GB
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-cache
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 50Gi

@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: patch-loader-script
+data:
+  load_csv.sh: |
+    #!/bin/bash
+    set -euo pipefail
+    CSV_PATH="${CSV_PATH:-/data/patch_data.csv}"
+    if [ ! -f "$CSV_PATH" ]; then
+      echo "ERROR: CSV file not found at $CSV_PATH"
+      exit 1
+    fi
+    echo "$(date -u) - Starting load of $CSV_PATH"
+    psql -v ON_ERROR_STOP=1 <<'SQL'
+    CREATE TEMP TABLE staging_patch_data (
+        hostname   VARCHAR(255),
+        patch_date DATE,
+        patch      VARCHAR(500)
+    );
+    \copy staging_patch_data (hostname, patch_date, patch) FROM '/data/patch_data.csv' WITH (FORMAT csv, HEADER true)
+    INSERT INTO patch_data (hostname, patch_date, patch)
+    SELECT DISTINCT hostname, patch_date, patch
+    FROM staging_patch_data
+    WHERE hostname IS NOT NULL
+    ON CONFLICT ON CONSTRAINT uq_host_date_patch DO NOTHING;
+    SQL
+    echo "$(date -u) - Load complete"
+    psql -tAc "SELECT count(*) || ' total rows in patch_data' FROM patch_data;"

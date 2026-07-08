@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: patch-pipeline
+  namespace: openshift-gitops
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/<your-org>/infra-gitops.git
+    targetRevision: main
+    path: apps/patch-pipeline/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: patch-pipeline
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+  # Control-M creates Jobs at runtime; they are runtime events, not desired
+  # state. Ignore them so ArgoCD never shows drift or prunes a running load.
+  ignoreDifferences:
+    - group: batch
+      kind: Job
+      jsonPointers:
+        - /

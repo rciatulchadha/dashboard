@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  labels: {app: vllm}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # only one pod can hold the GPU at a time
+  selector:
+    matchLabels: {app: vllm}
+  template:
+    metadata:
+      labels: {app: vllm}
+    spec:
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:latest
+          args:
+            # Solid default for NL->SQL on a single 16-24 GB GPU.
+            # See docs/gpu-llm-setup.md for sizing by VRAM.
+            - --model=Qwen/Qwen2.5-7B-Instruct
+            - --max-model-len=8192
+            - --gpu-memory-utilization=0.90
+          ports: [{containerPort: 8000}]
+          env:
+            - name: HF_HOME
+              value: /models
+            # For gated models (e.g. Llama), add HF token via secret:
+            # - name: HUGGING_FACE_HUB_TOKEN
+            #   valueFrom: {secretKeyRef: {name: hf-token, key: token}}
+          resources:
+            limits:
+              nvidia.com/gpu: "1"      # the GPU request - this is the magic line
+              memory: 24Gi
+              cpu: "4"
+            requests:
+              nvidia.com/gpu: "1"
+              memory: 16Gi
+              cpu: "2"
+          volumeMounts:
+            - {name: model-cache, mountPath: /models}
+            - {name: shm, mountPath: /dev/shm}
+          readinessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 60    # model load takes a while
+            periodSeconds: 10
+            failureThreshold: 60
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim: {claimName: model-cache}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 8Gi}
+      # If only some nodes have GPUs, pin to them (labels come from
+      # Node Feature Discovery once the GPU Operator is installed):
+      # nodeSelector:
+      #   nvidia.com/gpu.present: "true"
