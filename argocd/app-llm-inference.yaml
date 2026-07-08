@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/<your-org>/infra-gitops.git
+    repoURL: https://github.com/rciatulchadha/dashboard.git
     targetRevision: main
     path: apps/llm-inference/base
   destination:
