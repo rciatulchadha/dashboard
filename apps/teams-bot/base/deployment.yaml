@@ -13,7 +13,7 @@ spec:
     spec:
       containers:
         - name: bot
-          image: ghcr.io/<your-org>/infra-gitops/teams-bot:latest
+          image: rogers-registry-opp-ldc-poc-quay-openshift-operators.apps.opp-ldc-cl-01.rpc.ren.rogers.com/atul.chadha/dashboard/teams-bot:latest
           ports: [{containerPort: 8080}]
           envFrom:
             - secretRef:
